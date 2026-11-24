@@ -1,4 +1,3 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { TEAMS } from "./constants"
@@ -39,7 +38,8 @@ export function getTeamAbrev(name: string): string {
 }
 
 /**
- * Implementa a Regra da Janela de Validade (3 dias antes/depois da data principal).
+ * Implementa a Regra da Janela de Validade (7 dias antes/depois da data principal).
+ * Ajustado de 3 para 7 dias para acomodar o calendário flexível do Brasileirão.
  */
 export function determineMatchValidity(matches: Match[]): Match[] {
   if (!matches || matches.length === 0) return matches;
@@ -65,7 +65,7 @@ export function determineMatchValidity(matches: Match[]): Match[] {
 
   // Criar data objeto para comparação (meio-dia UTC para evitar problemas de fuso)
   const mainDate = new Date(`${mainDateStr}T12:00:00Z`);
-  const threeDaysInMs = 3 * 24 * 60 * 60 * 1000;
+  const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
 
   // 2. Definir Janela e 3. Marcar Outliers
   return matches.map(m => {
@@ -75,8 +75,8 @@ export function determineMatchValidity(matches: Match[]): Match[] {
     // Diferença absoluta em milissegundos
     const diff = Math.abs(matchDate.getTime() - mainDate.getTime());
     
-    // Válido se estiver dentro de 3 dias (com tolerância de 12h para fusos)
-    const isValid = diff <= (threeDaysInMs + 12 * 60 * 60 * 1000);
+    // Válido se estiver dentro de 7 dias (com tolerância de 12h para fusos)
+    const isValid = diff <= (sevenDaysInMs + 12 * 60 * 60 * 1000);
     
     return {
       ...m,
