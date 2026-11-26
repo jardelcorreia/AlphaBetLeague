@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { TEAMS } from "./constants"
@@ -39,7 +40,7 @@ export function getTeamAbrev(name: string): string {
 
 /**
  * Implementa a Regra da Janela de Validade (7 dias antes/depois da data principal).
- * Ajustado de 3 para 7 dias para acomodar o calendário flexível do Brasileirão.
+ * Ajustado para 7 dias para acomodar o calendário flexível do Brasileirão e evitar "Fora da Janela".
  */
 export function determineMatchValidity(matches: Match[]): Match[] {
   if (!matches || matches.length === 0) return matches;

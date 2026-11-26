@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
@@ -90,9 +91,6 @@ function HomeContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [showProfileDialog, setShowProfileDialog] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
-  const [showNotificationSuccess, setShowNotificationSuccess] = useState(false);
-
-  const initialPermissionRef = useRef<string | null>(null);
 
   const [roundWinners, setRoundWinners] = useState<ChampionshipWinner[]>(
     Array.from({ length: 38 }, (_, i) => ({
@@ -128,10 +126,23 @@ function HomeContent() {
     return currentUserFirestore?.isAdmin === true;
   }, [currentUserFirestore]);
 
+  // Lógica de Lazy Sync (Sincronização Passiva)
+  useEffect(() => {
+    if (!settingsData?.dateUpdated || !user) return;
+    
+    const lastSyncStr = settingsData.dateUpdated;
+    const lastSyncTime = new Date(lastSyncStr).getTime();
+    const fifteenMinutes = 15 * 60 * 1000;
+    
+    if (Date.now() - lastSyncTime > fifteenMinutes) {
+      console.log("AlphaSync: Dados expirados. Sincronizando em segundo plano...");
+      fetch('/api/sync').catch(() => {});
+    }
+  }, [settingsData, user]);
+
   const matches = useMemo(() => {
     let baseData = [...rawMatches];
     
-    // Mesclagem Híbrida: API + Overrides do Firestore
     let merged = baseData.map(m => {
       const override = roundData?.matches?.find((o: any) => o && o.id === m.id);
       if (override && override.isManual === true) {
@@ -146,7 +157,6 @@ function HomeContent() {
       return { ...m, status: (m.status || 'upcoming').toLowerCase() as any };
     });
 
-    // Fallback: se a API não retornou nada mas o Firestore tem dados, usa o Firestore
     if (merged.length === 0 && roundData?.matches) {
       merged = roundData.matches.map((m: any) => ({ ...m, status: (m.status || 'upcoming').toLowerCase() }));
     }
@@ -204,12 +214,6 @@ function HomeContent() {
       localStorage.setItem("theme", "light");
     }
   }, [darkMode]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      initialPermissionRef.current = Notification.permission;
-    }
-  }, []);
 
   useEffect(() => {
     setNow(new Date());
